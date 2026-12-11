@@ -1,0 +1,1829 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>1日1文 英語日記（改良版）</title>
+<style>
+  :root{
+    --paper:#FDF6F8;
+    --card:#FFFFFF;
+    --ink:#33272B;
+    --muted:#8A7379;
+    --line:#F0DCE2;
+    --line-soft:#F8EBEF;
+    --accent:#E14E7E;
+    --accent-dark:#B92C5C;
+    --accent-light:#FCE3EC;
+    --accent-bg:#FDF0F4;
+    --sage:#C94F7C;
+    --sage-light:#FCE7EF;
+    --sage-mid:#F3A8C3;
+    --indigo:#C2497B;
+    --indigo-dark:#9C2B55;
+    --indigo-bg:#FDF0F5;
+    --indigo-line:#F5C6D8;
+    --red:#DC2626;
+    --red-dark:#B91C1C;
+    --red-bg:#FEF2F2;
+    --stone-btn:#4A343C;
+    --sans:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic","Noto Sans JP",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --serif:Georgia,"Times New Roman","Hiragino Mincho ProN","Yu Mincho",serif;
+  }
+  *{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:24px 16px 40px;
+  }
+  ::selection{ background:#F9C6DA; }
+  button{ font-family:inherit; cursor:pointer; }
+  button:disabled{ cursor:not-allowed; }
+  .hidden{ display:none !important; }
+
+  main{ width:100%; max-width:672px; }
+  main > * + *{ margin-top:24px; }
+
+  /* ---------- ヘッダー ---------- */
+  header.top{
+    display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+    padding:0 4px;
+  }
+  header.top h1{
+    margin:0; font-size:22px; font-weight:800; letter-spacing:-0.01em;
+    display:flex; align-items:center; gap:8px;
+  }
+  header.top .subtitle{
+    margin:2px 0 0; font-family:var(--serif); font-style:italic;
+    font-size:13px; color:var(--muted);
+  }
+  .date-badge{
+    flex:none; font-size:13px; font-weight:600; color:var(--muted);
+    background:var(--card); border:1px solid var(--line);
+    padding:8px 14px; border-radius:999px;
+    box-shadow:0 1px 2px rgba(44,42,41,.05);
+  }
+
+  /* ---------- カード共通 ---------- */
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:24px;
+    box-shadow:0 1px 2px rgba(44,42,41,.05);
+    padding:24px;
+  }
+  @media (max-width:560px){ .card{ padding:20px; } }
+
+  /* ---------- 連続記録ヒーロー ---------- */
+  .streak-card{ position:relative; overflow:hidden; }
+  .streak-glow{
+    position:absolute; right:-40px; top:-40px; width:160px; height:160px;
+    background:rgba(252,211,226,.6); border-radius:50%;
+    filter:blur(24px); pointer-events:none;
+  }
+  .streak-inner{
+    position:relative; display:flex; justify-content:space-between; gap:16px;
+  }
+  @media (max-width:560px){ .streak-inner{ flex-direction:column; } }
+  .streak-label{
+    display:block; font-size:12px; font-weight:700; letter-spacing:.08em;
+    color:var(--muted); margin-bottom:4px;
+  }
+  .streak-row{ display:flex; align-items:baseline; gap:8px; }
+  #streak-count{
+    font-size:56px; line-height:1; font-weight:800; color:var(--accent);
+    letter-spacing:-0.02em; transition:transform .3s;
+    display:inline-block;
+  }
+  #streak-count.pop{ transform:scale(1.12); }
+  .streak-unit{ font-size:19px; font-weight:700; }
+  #streak-fire{ font-size:28px; margin-left:4px; transition:all .3s; }
+  #streak-fire.dim{ filter:grayscale(1); opacity:.4; }
+  #streak-message{ margin:8px 0 0; font-size:14px; color:var(--muted); }
+  .streak-side{
+    display:flex; flex-direction:column; align-items:flex-end; justify-content:flex-start; gap:8px;
+  }
+  @media (max-width:560px){
+    .streak-side{
+      flex-direction:row; align-items:center; justify-content:space-between;
+      border-top:1px solid var(--line-soft); padding-top:12px;
+    }
+  }
+  .status-badge{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:7px 14px; border-radius:999px; font-size:13px; font-weight:700;
+    background:#F5F5F4; color:var(--muted); transition:background .3s,color .3s;
+    white-space:nowrap;
+  }
+  .status-badge.done{ background:var(--sage-light); color:var(--sage); }
+  .status-badge.pending{ background:var(--accent-bg); color:var(--accent-dark); }
+  .status-dot{ width:8px; height:8px; border-radius:50%; background:#C4A6AE; flex:none; }
+  .status-badge.done .status-dot{ background:var(--sage); animation:pulse 1.6s infinite; }
+  .status-badge.pending .status-dot{ background:#F472A0; }
+  @keyframes pulse{ 0%,100%{ opacity:1; } 50%{ opacity:.35; } }
+  .total-line{ margin:0; font-size:12px; color:var(--muted); }
+  .total-line strong{ color:var(--ink); }
+
+  /* ---------- 今日の応援メッセージ ---------- */
+  .warm-card{
+    background:linear-gradient(135deg,#FFF5F8 0%,#FCE7EF 100%);
+    border-color:#F5C6D8;
+    padding:20px 24px;
+  }
+  .warm-card-inner{ display:flex; gap:14px; align-items:flex-start; }
+  .warm-heart{
+    flex:none; width:44px; height:44px; border-radius:50%;
+    background:#fff; border:1px solid #F5C6D8;
+    display:flex; align-items:center; justify-content:center; font-size:22px;
+    box-shadow:0 2px 8px rgba(225,78,126,.12);
+  }
+  .warm-label{
+    display:block; font-size:11px; font-weight:700; letter-spacing:.08em; color:var(--accent-dark); margin-bottom:4px;
+  }
+  #warm-daily-message{ margin:0; font-size:15px; font-weight:700; line-height:1.7; color:#6B2140; }
+  .warm-en{ margin:4px 0 0; font-family:var(--serif); font-style:italic; font-size:13px; color:var(--muted); line-height:1.6; }
+  .warm-sub{ margin:6px 0 0; font-size:12px; color:var(--muted); line-height:1.7; }
+
+  /* ---------- 入力まわりの優しいひとこと ---------- */
+  .warm-hint{
+    margin:10px 2px 0; font-size:12px; line-height:1.7; color:#9C5A74;
+    display:flex; gap:6px; align-items:flex-start;
+  }
+  .warm-hint .heart{ flex:none; }
+
+  /* ---------- 添削パネルの暖かい言葉がけ ---------- */
+  .ai-warm-banner{
+    display:flex; gap:10px; align-items:flex-start;
+    background:#fff; border:1px solid #F9C6DA; border-radius:12px; padding:12px 14px;
+  }
+  .ai-warm-banner .warm-icon{ font-size:18px; flex:none; line-height:1.4; }
+  .ai-warm-banner p{ margin:0; font-size:13px; line-height:1.7; color:#6B2140; font-weight:600; }
+  .ai-warm-banner p .en{ display:block; font-family:var(--serif); font-style:italic; font-weight:500; font-size:12px; color:var(--muted); margin-top:2px; }
+
+  /* ---------- カレンダー ---------- */
+  .cal-head{
+    display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:16px;
+  }
+  .cal-title{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .cal-title h2{ margin:0; font-size:17px; font-weight:700; }
+  .cal-stats{
+    font-size:12px; font-weight:600; padding:3px 10px; border-radius:999px;
+    background:var(--sage-light); color:var(--sage);
+  }
+  .cal-nav{ display:flex; align-items:center; gap:6px; }
+  .cal-nav button{
+    border:none; background:transparent; color:var(--muted);
+    border-radius:8px; padding:8px; min-width:36px; min-height:36px;
+    display:inline-flex; align-items:center; justify-content:center;
+    font-size:12px; font-weight:600;
+  }
+  .cal-nav button:hover{ background:#F5F5F4; color:var(--ink); }
+  .cal-week{
+    display:grid; grid-template-columns:repeat(7,1fr);
+    text-align:center; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:6px;
+  }
+  .cal-week .sun{ color:rgba(244,63,94,.8); }
+  .cal-week .sat{ color:rgba(2,132,199,.8); }
+  .cal-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+  .cal-cell{
+    position:relative; height:44px; border:none; border-radius:12px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    font-size:14px; font-weight:700; color:#57534E; background:transparent;
+    transition:all .15s;
+  }
+  .cal-cell:hover{ background:rgba(245,245,244,.8); }
+  .cal-cell.has-entry{ background:var(--sage-light); color:var(--sage); }
+  .cal-cell.has-entry:hover{ background:#FADCE8; }
+  .cal-cell.selected{ background:var(--accent); color:#fff; box-shadow:0 1px 3px rgba(51,39,43,.15); transform:scale(1.03); }
+  .cal-cell.today{ box-shadow:inset 0 0 0 2px #F472A0; }
+  .cal-cell.selected.today{ box-shadow:0 0 0 2px #F9A8C4; }
+  .cal-dot{ width:6px; height:6px; border-radius:50%; margin-top:2px; background:var(--sage); }
+  .cal-cell.selected .cal-dot{ background:#fff; }
+  .cal-spacer-dot{ width:6px; height:6px; margin-top:2px; opacity:0; }
+  .cal-foot{
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;
+    margin-top:16px; padding-top:12px; border-top:1px solid var(--line-soft);
+    font-size:12px; color:var(--muted);
+  }
+  .legend{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .legend span{ display:inline-flex; align-items:center; gap:6px; }
+  .legend .sw{ width:12px; height:12px; border-radius:50%; display:inline-block; }
+  .legend .sw-sage{ background:var(--sage); }
+  .legend .sw-ring{ border:2px solid #F472A0; }
+  #clear-date-filter-btn{
+    border:none; background:transparent; color:var(--accent); font-weight:700; font-size:12px;
+    padding:8px 4px; min-height:36px;
+  }
+  #clear-date-filter-btn:hover{ text-decoration:underline; }
+
+  /* ---------- 入力カード ---------- */
+  .input-card{ transition:box-shadow .2s, border-color .2s; }
+  .input-card:focus-within{ box-shadow:0 4px 14px rgba(51,39,43,.08); border-color:#F9A8C4; }
+  .input-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+  .input-head label{ font-size:14px; font-weight:700; }
+  .hint-btn{
+    border:none; background:transparent; color:var(--muted); font-size:12px; font-weight:500;
+    padding:8px 10px; border-radius:8px; min-height:36px;
+    display:inline-flex; align-items:center; gap:4px;
+  }
+  .hint-btn:hover{ color:var(--accent); background:var(--accent-bg); }
+  #journal-input{
+    width:100%; border:1px solid var(--line); border-radius:16px;
+    background:rgba(250,250,249,.7); padding:16px;
+    font-family:var(--serif); font-size:18px; color:var(--ink);
+    resize:none; transition:all .2s; line-height:1.55;
+  }
+  #journal-input::placeholder{ color:#C4A6AE; font-style:italic; }
+  #journal-input:focus{ outline:none; background:#fff; border-color:#F472A0; box-shadow:0 0 0 4px rgba(225,78,126,.14); }
+  .editing-banner{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    margin-bottom:10px; padding:8px 12px; border-radius:12px;
+    background:var(--accent-light); color:var(--accent-dark); font-size:12px; font-weight:700;
+  }
+  .editing-banner button{
+    border:none; background:transparent; color:var(--accent-dark); font-weight:700; font-size:12px;
+    padding:6px 8px; min-height:32px; border-radius:8px;
+  }
+  .editing-banner button:hover{ background:rgba(255,255,255,.6); }
+
+  /* 添削パネル */
+  .ai-panel{
+    margin-top:16px; border-radius:16px; padding:18px;
+    background:rgba(253,240,245,.8); border:1px solid var(--indigo-line);
+  }
+  .ai-panel > * + *{ margin-top:14px; }
+  .ai-panel-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .ai-badge{
+    display:inline-flex; align-items:center; gap:4px;
+    padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700;
+    background:var(--indigo); color:#fff;
+  }
+  .ai-badge.perfect{ background:var(--sage); }
+  .ai-badge.local{ background:#57534E; }
+  .close-panel-btn{
+    border:none; background:transparent; color:var(--muted); font-size:12px;
+    padding:8px; border-radius:8px; min-height:36px; min-width:36px;
+  }
+  .close-panel-btn:hover{ color:var(--ink); background:rgba(250,214,228,.7); }
+  .ai-box{
+    background:#fff; border:1px solid #F8D3E0; border-radius:12px; padding:14px;
+  }
+  .ai-box-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+  .ai-box-label{ font-size:11px; font-weight:700; letter-spacing:.06em; color:var(--indigo); }
+  .apply-btn{
+    border:none; background:var(--indigo); color:#fff; font-size:12px; font-weight:700;
+    padding:8px 12px; border-radius:8px; min-height:36px;
+  }
+  .apply-btn:hover{ background:var(--indigo-dark); }
+  #ai-corrected-text{ margin:0; font-family:var(--serif); font-size:18px; font-weight:600; line-height:1.55; }
+  .ai-sub h4{ margin:0 0 4px; font-size:12px; font-weight:700; color:#6B2140; }
+  .ai-explain{
+    margin:0; font-size:13px; line-height:1.7; color:#4A343C;
+    background:rgba(255,255,255,.65); border:1px solid rgba(245,198,216,.7);
+    border-radius:12px; padding:12px; white-space:pre-wrap;
+  }
+  .ai-native-box{
+    background:rgba(255,255,255,.85); border:1px solid rgba(245,198,216,.7);
+    border-radius:12px; padding:12px;
+  }
+  #ai-native-expression{ margin:0; font-family:var(--serif); font-style:italic; font-size:16px; font-weight:500; color:#6B2140; }
+  #ai-native-nuance{ margin:4px 0 0; font-size:12px; color:var(--muted); line-height:1.6; }
+  .apply-native-btn{
+    border:none; background:transparent; color:var(--indigo); font-size:11px; font-weight:600;
+    padding:8px 4px; min-height:36px;
+  }
+  .apply-native-btn:hover{ color:var(--indigo-dark); text-decoration:underline; }
+
+  /* 入力フッター */
+  .input-foot{
+    display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:16px;
+  }
+  @media (max-width:560px){ .input-foot{ flex-direction:column; align-items:stretch; } }
+  .counters{ display:flex; align-items:center; gap:12px; font-size:12px; color:var(--muted); }
+  .counters strong{ color:var(--ink); font-weight:600; }
+  .counters .sep{ color:#EBCBD6; }
+  .action-row{ display:flex; align-items:center; gap:8px; }
+  @media (max-width:560px){ .action-row{ width:100%; } .action-row button{ flex:1; } }
+  .btn-check{
+    border:1px solid var(--indigo-line); background:var(--indigo-bg); color:var(--indigo-dark);
+    padding:12px 16px; border-radius:12px; font-size:14px; font-weight:700; min-height:48px;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    transition:all .15s;
+  }
+  .btn-check:hover:not(:disabled){ background:#FADCE8; }
+  .btn-check:active:not(:disabled){ transform:scale(.98); }
+  .btn-check:disabled{ opacity:.4; }
+  .btn-save{
+    border:none; background:var(--ink); color:#fff;
+    padding:12px 24px; border-radius:12px; font-size:14px; font-weight:700; min-height:48px;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    box-shadow:0 1px 2px rgba(44,42,41,.12); transition:all .15s;
+  }
+  .btn-save:hover:not(:disabled){ background:var(--stone-btn); }
+  .btn-save:active:not(:disabled){ transform:scale(.98); }
+  .btn-save:disabled{ background:#E3CBD4; }
+  .spinner{
+    width:16px; height:16px; border-radius:50%; flex:none;
+    border:2px solid rgba(194,73,123,.3); border-top-color:#C2497B;
+    animation:spin .7s linear infinite;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  /* ---------- タイムライン ---------- */
+  .timeline-head{
+    display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 4px;
+  }
+  .timeline-head .left{ display:flex; align-items:center; gap:8px; }
+  .timeline-head h2{
+    margin:0; font-size:13px; font-weight:700; letter-spacing:.08em; color:var(--muted);
+  }
+  .filter-badge{
+    font-size:12px; font-weight:700; padding:3px 10px; border-radius:999px;
+    background:var(--accent-light); color:var(--accent-dark);
+  }
+  .timeline-head .order{ font-size:12px; color:var(--muted); }
+  #entries-list > * + *{ margin-top:12px; }
+  #entries-list{ margin-top:12px; }
+  .entry-card{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:20px; box-shadow:0 1px 2px rgba(44,42,41,.04);
+    transition:border-color .15s;
+  }
+  .entry-card:hover{ border-color:#EBCBD6; }
+  .entry-card > * + *{ margin-top:12px; }
+  .entry-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+  .entry-date-group{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .entry-date{ font-size:12px; font-weight:700; color:var(--muted); }
+  .tag-today{ font-size:11px; font-weight:700; padding:2px 8px; border-radius:6px; background:var(--accent-light); color:var(--accent-dark); }
+  .tag-ai{ font-size:11px; font-weight:700; padding:2px 8px; border-radius:6px; background:var(--indigo-bg); color:var(--indigo-dark); }
+  .tag-local{ font-size:11px; font-weight:700; padding:2px 8px; border-radius:6px; background:#F5F5F4; color:#57534E; }
+  .entry-actions{ display:flex; align-items:center; gap:2px; flex:none; }
+  .entry-actions button{
+    border:none; background:transparent; border-radius:8px; min-height:36px;
+    display:inline-flex; align-items:center; justify-content:center;
+  }
+  .btn-card-ai{
+    color:var(--indigo); font-size:12px; font-weight:600; padding:8px 10px; gap:4px;
+  }
+  .btn-card-ai:hover{ color:var(--indigo-dark); background:var(--indigo-bg); }
+  .btn-card-edit{
+    color:var(--muted); font-size:12px; font-weight:600; padding:8px 10px; gap:4px;
+  }
+  .btn-card-edit:hover{ color:var(--ink); background:#F5F5F4; }
+  .btn-card-delete{ color:#E3CBD4; padding:8px; min-width:36px; }
+  .btn-card-delete:hover{ color:var(--red); background:var(--red-bg); }
+  .entry-text{
+    margin:0; font-family:var(--serif); font-size:18px; line-height:1.6;
+    overflow-wrap:break-word; white-space:pre-wrap;
+  }
+  .note-box{
+    border-radius:12px; background:rgba(253,240,245,.7);
+    border:1px solid #F8D3E0; padding:14px; font-size:12px;
+  }
+  .note-box > * + *{ margin-top:8px; }
+  .note-label{ display:block; font-weight:700; color:var(--indigo-dark); margin-bottom:2px; }
+  .note-corrected{ margin:0; font-family:var(--serif); font-size:14px; font-weight:600; color:var(--ink); }
+  .note-explain{ margin:0; color:#4A343C; line-height:1.7; white-space:pre-wrap; }
+  .note-native{ padding-top:8px; border-top:1px solid rgba(245,198,216,.9); }
+  .note-native .note-label{ color:#6B2140; }
+  .note-native-text{ margin:2px 0 0; font-family:var(--serif); font-style:italic; font-weight:500; color:#6B2140; font-size:13px; }
+  .note-nuance{ margin:4px 0 0; color:var(--muted); line-height:1.6; }
+
+  .empty-state{
+    background:rgba(255,255,255,.6); border:1px dashed #EBCBD6; border-radius:24px;
+    padding:40px 24px; text-align:center; margin-top:12px;
+  }
+  .empty-state .emoji{ font-size:30px; }
+  .empty-state h3{ margin:8px 0 0; font-size:14px; font-weight:700; }
+  .empty-state p{ margin:6px auto 0; font-size:12px; color:var(--muted); max-width:320px; line-height:1.7; }
+
+  /* ---------- データ・設定カード ---------- */
+  .settings-card h2{ margin:0 0 4px; font-size:15px; font-weight:700; display:flex; align-items:center; gap:8px; }
+  .settings-card .desc{ margin:0 0 16px; font-size:12px; color:var(--muted); line-height:1.7; }
+  .settings-block + .settings-block{ margin-top:20px; padding-top:20px; border-top:1px solid var(--line-soft); }
+  .settings-block h3{ margin:0 0 6px; font-size:13px; font-weight:700; }
+  .settings-block p{ margin:0 0 10px; font-size:12px; color:var(--muted); line-height:1.7; }
+  .btn-row{ display:flex; flex-wrap:wrap; gap:8px; }
+  .btn-sub{
+    border:1px solid var(--line); background:#fff; color:var(--ink);
+    padding:10px 16px; border-radius:12px; font-size:13px; font-weight:700; min-height:44px;
+    display:inline-flex; align-items:center; gap:6px; transition:all .15s;
+  }
+  .btn-sub:hover{ background:#F5F5F4; }
+  /* ---------- トースト ---------- */
+  #toast{
+    position:fixed; bottom:24px; left:50%; z-index:60;
+    transform:translate(-50%,80px); opacity:0; pointer-events:none;
+    transition:all .3s; max-width:calc(100vw - 32px);
+  }
+  #toast.show{ transform:translate(-50%,0); opacity:1; }
+  #toast .toast-inner{
+    background:var(--ink); color:#fff; padding:12px 20px; border-radius:999px;
+    box-shadow:0 10px 25px rgba(44,42,41,.25);
+    display:flex; align-items:center; gap:10px; font-size:14px; font-weight:500;
+  }
+
+  /* ---------- モーダル ---------- */
+  .modal{
+    position:fixed; inset:0; z-index:50; background:rgba(41,37,36,.45);
+    display:none; align-items:center; justify-content:center; padding:16px;
+  }
+  .modal.open{ display:flex; }
+  .modal-card{
+    background:#fff; border-radius:24px; max-width:384px; width:100%; padding:24px;
+    box-shadow:0 20px 40px rgba(44,42,41,.25); border:1px solid var(--line-soft);
+    animation:modal-pop .18s ease-out;
+  }
+  @keyframes modal-pop{
+    from{ transform:scale(.95); opacity:0; }
+    to{ transform:scale(1); opacity:1; }
+  }
+  .modal-card h3{ margin:0; font-size:17px; font-weight:700; }
+  .modal-card p{ margin:6px 0 0; font-size:14px; color:var(--muted); line-height:1.7; }
+  .modal-actions{ display:flex; align-items:center; justify-content:flex-end; gap:8px; margin-top:24px; flex-wrap:wrap; }
+  .btn-modal-cancel{
+    border:none; background:transparent; color:var(--muted); font-size:14px; font-weight:700;
+    padding:10px 16px; border-radius:12px; min-height:44px;
+  }
+  .btn-modal-cancel:hover{ background:#F5F5F4; }
+  .btn-modal-danger{
+    border:none; background:var(--red); color:#fff; font-size:14px; font-weight:700;
+    padding:10px 16px; border-radius:12px; min-height:44px;
+  }
+  .btn-modal-danger:hover{ background:var(--red-dark); }
+  .btn-modal-primary{
+    border:none; background:var(--ink); color:#fff; font-size:14px; font-weight:700;
+    padding:10px 16px; border-radius:12px; min-height:44px;
+  }
+  .btn-modal-primary:hover{ background:var(--stone-btn); }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition:none !important; animation:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<main>
+  <!-- ヘッダー -->
+  <header class="top">
+    <div>
+      <h1><span aria-hidden="true">✍️</span><span>1日1文の英語日記</span></h1>
+      <p class="subtitle">One-Sentence English Journal</p>
+    </div>
+    <div id="today-date-badge" class="date-badge"></div>
+  </header>
+
+  <!-- 1. 連続記録（Streak）ヒーローカード -->
+  <section aria-label="連続記録日数" class="card streak-card">
+    <div class="streak-glow" aria-hidden="true"></div>
+    <div class="streak-inner">
+      <div>
+        <span class="streak-label">現在の連続記録</span>
+        <div class="streak-row">
+          <span id="streak-count">0</span>
+          <span class="streak-unit">日連続</span>
+          <span id="streak-fire" aria-hidden="true">🔥</span>
+        </div>
+        <p id="streak-message">大丈夫、最初の一歩が一番えらいよ。今日の1文から始めてみよう。</p>
+      </div>
+      <div class="streak-side">
+        <div id="today-status-badge" class="status-badge">
+          <span id="status-dot" class="status-dot"></span>
+          <span id="status-text">今日はこれからだよ</span>
+        </div>
+        <p class="total-line">累計記録数: <strong id="total-count">0</strong> 文</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 今日の応援メッセージ -->
+  <section aria-label="今日の応援メッセージ" class="card warm-card">
+    <div class="warm-card-inner">
+      <span class="warm-heart" aria-hidden="true">🌸</span>
+      <div>
+        <span class="warm-label">今日の応援メッセージ</span>
+        <p id="warm-daily-message">間違えても、伝えようとしたこと自体が前に進んだ証拠だよ。</p>
+        <p id="warm-daily-en" class="warm-en">Making mistakes means you tried — and trying is progress.</p>
+        <p id="warm-sub-message" class="warm-sub">書けない日があっても大丈夫。記録は消えないし、また書きたくなったときにここから続けられるよ。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 学習記録カレンダー -->
+  <section aria-label="学習記録カレンダー" class="card">
+    <div class="cal-head">
+      <div class="cal-title">
+        <span aria-hidden="true">📅</span>
+        <h2 id="calendar-month-label">—</h2>
+        <span id="calendar-month-stats" class="cal-stats">0日達成</span>
+      </div>
+      <div class="cal-nav">
+        <button type="button" id="cal-today-btn">今月</button>
+        <button type="button" id="cal-prev-btn" aria-label="前月へ">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+        </button>
+        <button type="button" id="cal-next-btn" aria-label="翌月へ">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+        </button>
+      </div>
+    </div>
+    <div class="cal-week" aria-hidden="true">
+      <div class="sun">日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div class="sat">土</div>
+    </div>
+    <div id="calendar-grid" class="cal-grid"></div>
+    <div class="cal-foot">
+      <div class="legend">
+        <span><span class="sw sw-sage"></span>記録あり（タップで絞り込み）</span>
+        <span><span class="sw sw-ring"></span>今日</span>
+      </div>
+      <button type="button" id="clear-date-filter-btn" class="hidden">✕ 絞り込みを解除してすべて表示</button>
+    </div>
+  </section>
+
+  <!-- 3. 英文入力 & 添削カード -->
+  <section aria-label="日記の入力と添削" class="card input-card">
+    <div id="editing-banner" class="editing-banner hidden">
+      <span id="editing-banner-text">記録を編集中です</span>
+      <button type="button" id="cancel-edit-btn">編集をやめる</button>
+    </div>
+    <div class="input-head">
+      <label for="journal-input">今日の1文を書く</label>
+      <button type="button" id="hint-btn" class="hint-btn"><span>💡 例文を見る</span></button>
+    </div>
+    <textarea id="journal-input" rows="3" placeholder="I drank a delicious cup of coffee this morning."></textarea>
+    <p class="warm-hint"><span class="heart" aria-hidden="true">💗</span><span>間違えても大丈夫だよ。完璧じゃなくても、伝えようとする気持ちが一番大切。まずは思いついた1文を、そのまま書いてみてね。</span></p>
+
+    <!-- 添削結果パネル -->
+    <div id="ai-feedback-panel" class="ai-panel hidden">
+      <div class="ai-panel-head">
+        <span id="ai-status-badge" class="ai-badge">✨ 添削アドバイス</span>
+        <button type="button" id="close-ai-panel-btn" class="close-panel-btn" aria-label="添削結果を閉じる">✕ 閉じる</button>
+      </div>
+
+      <div id="ai-warm-banner" class="ai-warm-banner">
+        <span class="warm-icon" aria-hidden="true">💗</span>
+        <p><span id="ai-warm-text">あと少しで伝わるよ。間違えたところは、次に覚えるチャンスだよ。</span><span id="ai-warm-en" class="en">You're almost there — every fix is a step forward.</span></p>
+      </div>
+
+      <div class="ai-box">
+        <div class="ai-box-head">
+          <span class="ai-box-label">あと少しで伝わる、自然な英文</span>
+          <button type="button" id="apply-correction-btn" class="apply-btn">↓ この修正文を入力欄に反映</button>
+        </div>
+        <p id="ai-corrected-text"></p>
+      </div>
+
+      <div class="ai-sub">
+        <h4>📝 ここを直すと、もっと伝わるよ</h4>
+        <p id="ai-explanation-text" class="ai-explain"></p>
+      </div>
+
+      <div class="ai-sub" id="ai-native-section">
+        <div class="ai-box-head">
+          <h4 style="margin:0;">🌟 ワンランク上のネイティブ表現</h4>
+          <button type="button" id="apply-native-btn" class="apply-native-btn">この表現を使う →</button>
+        </div>
+        <div class="ai-native-box">
+          <p id="ai-native-expression"></p>
+          <p id="ai-native-nuance"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- カウンター & アクションボタン -->
+    <div class="input-foot">
+      <div class="counters">
+        <span>単語数: <strong id="word-count">0</strong> words</span>
+        <span class="sep">|</span>
+        <span>文字数: <strong id="char-count">0</strong></span>
+      </div>
+      <div class="action-row">
+        <button type="button" id="ai-check-btn" class="btn-check" disabled>
+          <span id="ai-btn-icon">✨</span>
+          <span id="ai-btn-spinner" class="spinner hidden"></span>
+          <span id="ai-btn-label">添削する</span>
+        </button>
+        <button type="button" id="save-btn" class="btn-save" disabled>
+          <span id="save-btn-label">保存する</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" /></svg>
+        </button>
+      </div>
+    </div>
+    <p style="margin:12px 0 0; font-size:11px; color:var(--muted); line-height:1.6;">
+      添削は責めるためのものじゃないよ。あと少しで伝わるポイントを一緒に見つけるためのものだよ。このページ内蔵のチェックでその場で確認できます（通信不要・オフラインでも使えます）。
+    </p>
+  </section>
+
+  <!-- 4. これまでの記録（タイムライン） -->
+  <section aria-label="日記の一覧">
+    <div class="timeline-head">
+      <div class="left">
+        <h2 id="timeline-heading">これまでの記録</h2>
+        <span id="filter-badge" class="filter-badge hidden"></span>
+      </div>
+      <span class="order">新しい順</span>
+    </div>
+    <div id="entries-list"></div>
+    <div id="empty-state" class="empty-state">
+      <div class="emoji" aria-hidden="true">📖</div>
+      <h3 id="empty-state-title">まだ日記がありません</h3>
+      <p id="empty-state-desc">完璧な文法でなくても大丈夫だよ。今日あったことや感じたことを、短い英語1文で残してみよう。書けた日は、ちゃんとここに残るよ。</p>
+    </div>
+  </section>
+
+  <!-- 5. データのバックアップ & 設定 -->
+  <section aria-label="データのバックアップ" class="card settings-card">
+    <h2><span aria-hidden="true">🗂️</span>データのバックアップ</h2>
+    <p class="desc">日記はこのブラウザの中に保存されます。機種変更やブラウザのデータ削除で消えてしまう前に、ときどきバックアップを書き出しておくと安心です。</p>
+
+    <div class="settings-block">
+      <h3>バックアップ（書き出し／読み込み）</h3>
+      <p>全記録をJSONファイルとして保存したり、保存しておいたファイルから復元したりできます。</p>
+      <div class="btn-row">
+        <button type="button" id="export-btn" class="btn-sub">⬇ バックアップを書き出す</button>
+        <button type="button" id="import-btn" class="btn-sub">⬆ バックアップを読み込む</button>
+        <input type="file" id="import-file" accept="application/json,.json" class="hidden" />
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<!-- トースト通知 -->
+<div id="toast" role="status" aria-live="polite">
+  <div class="toast-inner">
+    <span id="toast-icon">✨</span>
+    <span id="toast-message">保存しました！</span>
+  </div>
+</div>
+
+<!-- 削除確認モーダル -->
+<div id="delete-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+  <div class="modal-card">
+    <h3 id="delete-modal-title">この日記を削除しますか？</h3>
+    <p>削除すると元に戻せません。また、その日の記録がなくなると連続日数やカレンダーのスタンプも更新されます。</p>
+    <div class="modal-actions">
+      <button type="button" id="cancel-delete-btn" class="btn-modal-cancel">キャンセル</button>
+      <button type="button" id="confirm-delete-btn" class="btn-modal-danger">削除する</button>
+    </div>
+  </div>
+</div>
+
+<!-- 今日すでに記録がある場合の確認モーダル -->
+<div id="dup-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="dup-modal-title">
+  <div class="modal-card">
+    <h3 id="dup-modal-title">今日はもう1文書けてるよ、すごいね！</h3>
+    <p>「1日1文」が基本だけど、今日はもう1文追加して保存することもできるよ。書きたい気持ち、大切にしてね。このまま追加しますか？</p>
+    <div class="modal-actions">
+      <button type="button" id="cancel-dup-btn" class="btn-modal-cancel">やめておく</button>
+      <button type="button" id="confirm-dup-btn" class="btn-modal-primary">このまま追加する</button>
+    </div>
+  </div>
+</div>
+
+<!-- 読み込み確認モーダル -->
+<div id="import-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
+  <div class="modal-card">
+    <h3 id="import-modal-title">バックアップを読み込みます</h3>
+    <p id="import-modal-desc">読み込み方法を選んでください。</p>
+    <div class="modal-actions">
+      <button type="button" id="cancel-import-btn" class="btn-modal-cancel">キャンセル</button>
+      <button type="button" id="import-replace-btn" class="btn-modal-danger">すべて置き換える</button>
+      <button type="button" id="import-merge-btn" class="btn-modal-primary">今の記録に追加する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ==========================================
+  // 定数・状態管理
+  // ==========================================
+  var STORAGE_KEY = 'one_sentence_english_journal_v1';
+
+  var SAMPLE_SENTENCES = [
+    "I drank a delicious cup of coffee this morning.",
+    "The weather was sunny and warm today.",
+    "I worked hard on my project and felt proud.",
+    "I tried a new recipe for dinner tonight.",
+    "Listening to my favorite music helped me relax.",
+    "I took a short walk after lunch to clear my mind.",
+    "Today was busy, so I'm going to bed early."
+  ];
+
+  // 日替わりの暖かい言葉がけ（日付で切り替わる）
+  var WARM_DAILY = [
+    { ja: '間違えても、伝えようとしたこと自体が前に進んだ証拠だよ。', en: 'Making mistakes means you tried — and trying is progress.' },
+    { ja: '完璧じゃなくていいよ。今日の1文が、明日の自信につながるよ。', en: "It doesn't have to be perfect. Today's one sentence builds tomorrow's confidence." },
+    { ja: '言えなかった一言は、次に覚える一言になるよ。焦らなくて大丈夫。', en: "The words you couldn't say today become the words you'll remember tomorrow." },
+    { ja: '書けた日も、書けなかった日も、あなたのペースで大丈夫だよ。', en: 'Go at your own pace — every day counts, even the quiet ones.' },
+    { ja: 'あと少しで伝わるよ。その「あと少し」を一緒に見つけよう。', en: "You're almost there. Let's find that little step together." },
+    { ja: '小さな1文でも、続けることが一番の力になるよ。よく頑張ってるね。', en: 'Even one small sentence matters. Keeping going is your superpower.' },
+    { ja: '今日のあなたのがんばりは、ちゃんとここに残ってるよ。', en: 'Your effort today is saved here — it truly counts.' }
+  ];
+
+  // 保存したときの暖かいお祝いの言葉
+  var SAVE_PRAISES = [
+    '今日も書けたね！よく頑張ったよ 🎉',
+    '1文書けた、それだけで大きな一歩だよ ✨',
+    'えらい！伝えようとする気持ちがちゃんと形になったね 🌸',
+    '今日もお疲れさま。書けた自分をほめてあげてね 💗',
+    'やったね！今日の1文が、明日の自信になるよ 🎉'
+  ];
+
+  // 添削のときの暖かい言葉がけ
+  var WARM_FOR_FIX = [
+    { ja: '惜しい！あと少しで伝わるよ。間違えたところは、次に覚えるチャンスだよ。', en: "So close! Every fix is a chance to remember it next time." },
+    { ja: 'あと少しで伝わるよ。直すところが分かったのは、前に進んだ証拠だよ。', en: "You're almost there — finding what to fix is progress." },
+    { ja: '大丈夫、間違えるのは恥ずかしいことじゃないよ。ここを直せば、もっと伝わる文になるよ。', en: "It's okay to make mistakes. Fixing this will make it shine." }
+  ];
+
+  var entries = [];               // { id, dateStr, text, createdAt, aiNote? }
+  var deleteTargetId = null;
+  var sampleIndex = 0;
+
+  var initialNow = new Date();
+  var viewYear = initialNow.getFullYear();
+  var viewMonth = initialNow.getMonth(); // 0 - 11
+  var selectedDateFilter = null;         // 'YYYY-MM-DD' または null
+
+  // 直近の添削結果。checkedText（添削した時点の文）と現在の入力が
+  // 完全一致するときだけ、保存時に添削メモとして紐づける。
+  var latestFeedback = null; // { checkedText, source, isPerfect, correctedSentence, explanation, nativeAlternative, nativeNuance }
+  var isChecking = false;
+
+  // 編集中のエントリーID（nullなら新規作成モード）
+  var editingId = null;
+
+  // 読み込み待ちのバックアップデータ
+  var pendingImport = null;
+
+  // ==========================================
+  // DOM要素の取得
+  // ==========================================
+  function $(id) { return document.getElementById(id); }
+  var todayDateBadge = $('today-date-badge');
+  var streakCountEl = $('streak-count');
+  var streakFireEl = $('streak-fire');
+  var streakMessageEl = $('streak-message');
+  var warmDailyMessageEl = $('warm-daily-message');
+  var warmDailyEnEl = $('warm-daily-en');
+  var warmSubMessageEl = $('warm-sub-message');
+  var todayStatusBadge = $('today-status-badge');
+  var statusText = $('status-text');
+  var totalCountEl = $('total-count');
+
+  var calendarMonthLabel = $('calendar-month-label');
+  var calendarMonthStats = $('calendar-month-stats');
+  var calTodayBtn = $('cal-today-btn');
+  var calPrevBtn = $('cal-prev-btn');
+  var calNextBtn = $('cal-next-btn');
+  var calendarGrid = $('calendar-grid');
+  var clearDateFilterBtn = $('clear-date-filter-btn');
+
+  var journalInput = $('journal-input');
+  var hintBtn = $('hint-btn');
+  var wordCountEl = $('word-count');
+  var charCountEl = $('char-count');
+  var aiCheckBtn = $('ai-check-btn');
+  var aiBtnIcon = $('ai-btn-icon');
+  var aiBtnSpinner = $('ai-btn-spinner');
+  var aiBtnLabel = $('ai-btn-label');
+  var saveBtn = $('save-btn');
+  var saveBtnLabel = $('save-btn-label');
+  var editingBanner = $('editing-banner');
+  var editingBannerText = $('editing-banner-text');
+  var cancelEditBtn = $('cancel-edit-btn');
+
+  var aiFeedbackPanel = $('ai-feedback-panel');
+  var aiWarmText = $('ai-warm-text');
+  var aiWarmEn = $('ai-warm-en');
+  var aiStatusBadge = $('ai-status-badge');
+  var closeAiPanelBtn = $('close-ai-panel-btn');
+  var aiCorrectedText = $('ai-corrected-text');
+  var applyCorrectionBtn = $('apply-correction-btn');
+  var aiExplanationText = $('ai-explanation-text');
+  var aiNativeSection = $('ai-native-section');
+  var aiNativeExpression = $('ai-native-expression');
+  var aiNativeNuance = $('ai-native-nuance');
+  var applyNativeBtn = $('apply-native-btn');
+
+  var timelineHeading = $('timeline-heading');
+  var filterBadge = $('filter-badge');
+  var entriesListEl = $('entries-list');
+  var emptyStateEl = $('empty-state');
+  var emptyStateTitle = $('empty-state-title');
+  var emptyStateDesc = $('empty-state-desc');
+
+  var toastEl = $('toast');
+  var toastIconEl = $('toast-icon');
+  var toastMessageEl = $('toast-message');
+
+  var deleteModal = $('delete-modal');
+  var cancelDeleteBtn = $('cancel-delete-btn');
+  var confirmDeleteBtn = $('confirm-delete-btn');
+
+  var dupModal = $('dup-modal');
+  var cancelDupBtn = $('cancel-dup-btn');
+  var confirmDupBtn = $('confirm-dup-btn');
+
+  var exportBtn = $('export-btn');
+  var importBtn = $('import-btn');
+  var importFileInput = $('import-file');
+  var importModal = $('import-modal');
+  var importModalDesc = $('import-modal-desc');
+  var cancelImportBtn = $('cancel-import-btn');
+  var importReplaceBtn = $('import-replace-btn');
+  var importMergeBtn = $('import-merge-btn');
+
+  // ==========================================
+  // 日付ユーティリティ
+  // ==========================================
+  function toLocalDateStr(date) {
+    date = date || new Date();
+    var year = date.getFullYear();
+    var month = String(date.getMonth() + 1).padStart(2, '0');
+    var day = String(date.getDate()).padStart(2, '0');
+    return year + '-' + month + '-' + day;
+  }
+
+  function addDaysToDateStr(dateStr, days) {
+    var parts = dateStr.split('-').map(Number);
+    var date = new Date(parts[0], parts[1] - 1, parts[2]);
+    date.setDate(date.getDate() + days);
+    return toLocalDateStr(date);
+  }
+
+  function formatJapaneseDate(dateStr) {
+    var parts = dateStr.split('-').map(Number);
+    var date = new Date(parts[0], parts[1] - 1, parts[2]);
+    var weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+    return parts[0] + '年' + parts[1] + '月' + parts[2] + '日 (' + weekdays[date.getDay()] + ')';
+  }
+
+  function makeId() {
+    return Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
+  }
+
+  // ==========================================
+  // データ永続化（localStorage）
+  // ==========================================
+  function loadEntries() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          entries = parsed.filter(function(e) {
+            return e && typeof e.text === 'string' && typeof e.dateStr === 'string';
+          });
+        }
+      }
+    } catch (error) {
+      entries = [];
+    }
+  }
+
+  function saveEntriesToStorage() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    } catch (error) {
+      showToast('保存に失敗しました（ストレージ容量を確認してください）', '⚠️');
+    }
+  }
+
+  // ==========================================
+  // 内蔵ルールベース添削（オフライン動作）
+  // ==========================================
+  var SPELLING_MAP = {
+    teh: 'the', hte: 'the', adn: 'and', taht: 'that', wiht: 'with',
+    recieve: 'receive', beleive: 'believe', acheive: 'achieve',
+    seperate: 'separate', definately: 'definitely', occured: 'occurred',
+    tommorow: 'tomorrow', tommorrow: 'tomorrow', yestarday: 'yesterday',
+    becuase: 'because', freind: 'friend', freinds: 'friends',
+    goverment: 'government', enviroment: 'environment',
+    neccessary: 'necessary', accomodate: 'accommodate', wierd: 'weird',
+    adress: 'address', libary: 'library', resturant: 'restaurant',
+    happyness: 'happiness', finaly: 'finally', realy: 'really',
+    usualy: 'usually', writen: 'written', comming: 'coming',
+    alot: 'a lot', everytime: 'every time',
+    cant: "can't", dont: "don't", didnt: "didn't", wont: "won't",
+    isnt: "isn't", arent: "aren't", wasnt: "wasn't", werent: "weren't",
+    couldnt: "couldn't", shouldnt: "shouldn't", wouldnt: "wouldn't",
+    havent: "haven't", hasnt: "hasn't", doesnt: "doesn't",
+    thats: "that's", whats: "what's", im: "I'm", ive: "I've"
+  };
+
+  var VERB_PATTERNS = [
+    { re: /\b(he|she|it) don't\b/gi, fix: function(m, s) { return s + " doesn't"; }, note: '三人称単数（he / she / it）の否定は "don\'t" ではなく "doesn\'t" を使います。' },
+    { re: /\bI is\b/g, fix: function() { return 'I am'; }, note: '"I" のbe動詞は "is" ではなく "am" です。' },
+    { re: /\b(you|we|they) is\b/gi, fix: function(m, s) { return s + ' are'; }, note: '"you / we / they" のbe動詞は "is" ではなく "are" です。' },
+    { re: /\b(he|she|it) are\b/gi, fix: function(m, s) { return s + ' is'; }, note: '三人称単数（he / she / it）のbe動詞は "are" ではなく "is" です。' },
+    { re: /\bI are\b/g, fix: function() { return 'I am'; }, note: '"I" のbe動詞は "are" ではなく "am" です。' },
+    { re: /\b(he|she|it) have\b/gi, fix: function(m, s) { return s + ' has'; }, note: '三人称単数（he / she / it）の "have" は "has" になります。' },
+    { re: /\bI has\b/g, fix: function() { return 'I have'; }, note: '"I" の場合は "has" ではなく "have" です。' },
+    { re: /\b(you|we|they) was\b/gi, fix: function(m, s) { return s + ' were'; }, note: '"you / we / they" のbe動詞の過去形は "was" ではなく "were" です。' },
+    { re: /\b(he|she|it) were\b/gi, fix: function(m, s) { return s + ' was'; }, note: '三人称単数（he / she / it）のbe動詞の過去形は "were" ではなく "was" です。' },
+    { re: /\bI were\b/g, fix: function() { return 'I was'; }, note: '"I" のbe動詞の過去形は "were" ではなく "was" です（仮定法の場合を除く）。' },
+    { re: /\b(he|she|it) don't\b/gi, fix: function(m, s) { return s + " doesn't"; }, note: '' }
+  ];
+
+  var A_AN_EXCEPTIONS_AN = { hour: 1, honest: 1, honor: 1, heir: 1 };
+  var A_AN_EXCEPTIONS_A = { university: 1, unicorn: 1, unique: 1, unit: 1, united: 1, user: 1, useful: 1, one: 1, once: 1, european: 1 };
+
+  function capitalizeLike(original, replacement) {
+    if (original.charAt(0) === original.charAt(0).toUpperCase() && original.charAt(0) !== original.charAt(0).toLowerCase()) {
+      return replacement.charAt(0).toUpperCase() + replacement.slice(1);
+    }
+    return replacement;
+  }
+
+  function proofreadLocal(sentence) {
+    var notes = [];
+    var text = sentence;
+
+    // 1) 連続スペース・句読点前のスペース
+    if (/\s{2,}/.test(text) || /\s+[,.!?]/.test(text)) {
+      text = text.replace(/\s+/g, ' ').replace(/\s+([,.!?])/g, '$1').trim();
+      notes.push('余分なスペースを取り除きました。');
+    }
+    text = text.trim();
+
+    // 2) 同じ単語の重複（the the など）
+    if (/\b([A-Za-z]+)\s+\1\b/i.test(text)) {
+      text = text.replace(/\b([A-Za-z]+)\s+\1\b/gi, '$1');
+      notes.push('同じ単語が続けて重なっていたので、1つにまとめました。');
+    }
+
+    // 3) 一人称 "i" → "I"（i'm なども含む）
+    if (/\bi\b/.test(text) || /\bi'(m|ve|ll|d)\b/.test(text)) {
+      text = text.replace(/\bi'(m|ve|ll|d)\b/g, function(m, tail) { return "I'" + tail; });
+      text = text.replace(/\bi\b/g, 'I');
+      notes.push('一人称の "i" は常に大文字の "I" で書きます。');
+    }
+
+    // 4) よくあるスペルミス・短縮形のアポストロフィ
+    var spellingFixed = [];
+    text = text.replace(/[A-Za-z']+/g, function(word) {
+      var lower = word.toLowerCase();
+      if (Object.prototype.hasOwnProperty.call(SPELLING_MAP, lower) && SPELLING_MAP[lower].toLowerCase() !== lower) {
+        var fixed = capitalizeLike(word, SPELLING_MAP[lower]);
+        if (fixed !== word) spellingFixed.push('"' + word + '" → "' + fixed + '"');
+        return fixed;
+      }
+      return word;
+    });
+    if (spellingFixed.length > 0) {
+      notes.push('スペルを直しました：' + spellingFixed.join('、') + '。');
+    }
+
+    // 5) 主語と動詞の一致
+    VERB_PATTERNS.forEach(function(p) {
+      if (p.note && p.re.test(text)) {
+        text = text.replace(p.re, p.fix);
+        notes.push(p.note);
+      }
+    });
+
+    // 6) a / an の使い分け
+    var articleFixed = false;
+    text = text.replace(/\b(a|an)\s+([A-Za-z]+)/gi, function(m, article, next) {
+      var lowerNext = next.toLowerCase();
+      var shouldBeAn;
+      if (A_AN_EXCEPTIONS_AN[lowerNext]) shouldBeAn = true;
+      else if (A_AN_EXCEPTIONS_A[lowerNext]) shouldBeAn = false;
+      else shouldBeAn = /^[aeiou]/i.test(next);
+      var want = shouldBeAn ? 'an' : 'a';
+      if (article.toLowerCase() !== want) {
+        articleFixed = true;
+        return capitalizeLike(article, want) + ' ' + next;
+      }
+      return m;
+    });
+    if (articleFixed) {
+      notes.push('冠詞は、次に来る単語の発音が母音なら "an"、子音なら "a" を使います。');
+    }
+
+    // 7) 文頭の大文字
+    var firstAlpha = text.match(/[A-Za-z]/);
+    if (firstAlpha && firstAlpha[0] === firstAlpha[0].toLowerCase()) {
+      var idx = text.indexOf(firstAlpha[0]);
+      text = text.slice(0, idx) + firstAlpha[0].toUpperCase() + text.slice(idx + 1);
+      notes.push('文の最初は大文字で始めます。');
+    }
+
+    // 8) 文末の句読点
+    if (!/[.!?…]["'”’)]?$/.test(text)) {
+      text = text + '.';
+      notes.push('文末にピリオド（.）を付けました。');
+    }
+
+    var isPerfect = notes.length === 0 && text === sentence.trim();
+
+    // ネイティブらしい短縮形への言い換え（ルールで作れる範囲）
+    var nativeAlt = text
+      .replace(/\bI am\b/g, "I'm")
+      .replace(/\bIt is\b/g, "It's")
+      .replace(/\bit is\b/g, "it's")
+      .replace(/\bThat is\b/g, "That's")
+      .replace(/\bthat is\b/g, "that's")
+      .replace(/\bdo not\b/gi, "don't")
+      .replace(/\bdoes not\b/gi, "doesn't")
+      .replace(/\bdid not\b/gi, "didn't")
+      .replace(/\bcannot\b/gi, "can't")
+      .replace(/\bI will\b/g, "I'll")
+      .replace(/\bYou are\b/g, "You're")
+      .replace(/\byou are\b/g, "you're")
+      .replace(/\bWe are\b/g, "We're")
+      .replace(/\bwe are\b/g, "we're")
+      .replace(/\bThey are\b/g, "They're")
+      .replace(/\bthey are\b/g, "they're");
+
+    var result = {
+      isPerfect: isPerfect,
+      correctedSentence: text,
+      explanation: isPerfect
+        ? 'よく書けてるよ！大文字・句読点・スペル・主語と動詞の形はすべて正しく書けています。そのまま自信を持って大丈夫だよ。内蔵チェックの範囲では直すところはありませんでした。'
+        : notes.join('\n') + '\n直せたところは、次に書くときの力になるよ。焦らず、自分のペースで大丈夫だよ。',
+      nativeAlternative: (nativeAlt !== text) ? nativeAlt : null,
+      nativeNuance: (nativeAlt !== text)
+        ? '短縮形（I\'m や don\'t など）を使うと、日常会話らしい自然でなめらかな響きになります。フォーマルな文章では短縮しない形も使われます。'
+        : null
+    };
+    return result;
+  }
+
+  // 添削の入口：内蔵チェックのみでその場で添削する（通信不要）
+  function runProofread(sentence) {
+    var local = proofreadLocal(sentence);
+    local.source = 'local';
+    return Promise.resolve(local);
+  }
+
+  // ==========================================
+  // 添削パネル
+  // ==========================================
+  function renderFeedbackPanel(feedback) {
+    if (feedback.isPerfect) {
+      aiStatusBadge.className = 'ai-badge perfect';
+      aiStatusBadge.textContent = '🎉 すごい！そのまま伝わる英文です';
+      if (aiWarmText) aiWarmText.textContent = 'すごい！そのまま伝わる、とてもきれいな英文だよ。書けた自分をほめてあげてね。この調子で大丈夫！';
+      if (aiWarmEn) aiWarmEn.textContent = 'Great job! Your sentence is clear and natural — be proud of it.';
+    } else {
+      aiStatusBadge.className = 'ai-badge local';
+      aiStatusBadge.textContent = '💗 あと少しで、もっと伝わるよ';
+      var warmPick = WARM_FOR_FIX[Math.abs((feedback.correctedSentence || '').length) % WARM_FOR_FIX.length];
+      if (aiWarmText) aiWarmText.textContent = warmPick.ja;
+      if (aiWarmEn) aiWarmEn.textContent = warmPick.en;
+    }
+
+    aiCorrectedText.textContent = feedback.correctedSentence;
+    aiExplanationText.textContent = feedback.explanation;
+
+    if (feedback.nativeAlternative) {
+      aiNativeSection.classList.remove('hidden');
+      aiNativeExpression.textContent = feedback.nativeAlternative;
+      aiNativeNuance.textContent = feedback.nativeNuance || '';
+    } else {
+      aiNativeSection.classList.add('hidden');
+    }
+
+    aiFeedbackPanel.classList.remove('hidden');
+  }
+
+  function discardFeedback() {
+    latestFeedback = null;
+    aiFeedbackPanel.classList.add('hidden');
+  }
+
+  function handleCheck() {
+    var text = journalInput.value.trim();
+    if (!text || isChecking) return;
+
+    isChecking = true;
+    aiCheckBtn.disabled = true;
+    aiBtnIcon.classList.add('hidden');
+    aiBtnSpinner.classList.remove('hidden');
+    aiBtnLabel.textContent = '添削中...';
+
+    runProofread(text).then(function(feedback) {
+      latestFeedback = {
+        checkedText: text,
+        source: feedback.source,
+        isPerfect: !!feedback.isPerfect,
+        correctedSentence: feedback.correctedSentence,
+        explanation: feedback.explanation,
+        nativeAlternative: feedback.nativeAlternative || null,
+        nativeNuance: feedback.nativeNuance || null
+      };
+      renderFeedbackPanel(latestFeedback);
+      showToast(feedback.isPerfect ? 'すごい！そのまま伝わる英文だよ 🎉' : '添削できたよ。あと少しで、もっと伝わる文になるよ', '💗');
+    }).catch(function() {
+      showToast('添削に失敗しました。再度お試しください。', '⚠️');
+    }).then(function() {
+      isChecking = false;
+      aiBtnIcon.classList.remove('hidden');
+      aiBtnSpinner.classList.add('hidden');
+      aiBtnLabel.textContent = '添削する';
+      updateInputStats();
+    });
+  }
+
+  // ==========================================
+  // 連続記録日数（Streak）
+  // ==========================================
+  function calculateStreak() {
+    if (entries.length === 0) return { streak: 0, hasToday: false };
+
+    var recordedDates = {};
+    entries.forEach(function(e) { recordedDates[e.dateStr] = true; });
+    var todayStr = toLocalDateStr(new Date());
+    var yesterdayStr = addDaysToDateStr(todayStr, -1);
+    var hasToday = !!recordedDates[todayStr];
+
+    if (!hasToday && !recordedDates[yesterdayStr]) {
+      return { streak: 0, hasToday: false };
+    }
+
+    var current = hasToday ? todayStr : yesterdayStr;
+    var streak = 0;
+    while (recordedDates[current]) {
+      streak++;
+      current = addDaysToDateStr(current, -1);
+    }
+    return { streak: streak, hasToday: hasToday };
+  }
+
+  // ==========================================
+  // カレンダー描画
+  // ==========================================
+  function renderCalendar(todayStr) {
+    calendarMonthLabel.textContent = viewYear + '年' + (viewMonth + 1) + '月';
+
+    var monthPrefix = viewYear + '-' + String(viewMonth + 1).padStart(2, '0');
+    var inMonth = {};
+    entries.forEach(function(e) {
+      if (e.dateStr.indexOf(monthPrefix) === 0) inMonth[e.dateStr] = true;
+    });
+    calendarMonthStats.textContent = Object.keys(inMonth).length + '日達成';
+
+    var allRecorded = {};
+    entries.forEach(function(e) { allRecorded[e.dateStr] = true; });
+
+    var firstDayOfWeek = new Date(viewYear, viewMonth, 1).getDay();
+    var daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+    calendarGrid.innerHTML = '';
+
+    for (var i = 0; i < firstDayOfWeek; i++) {
+      var empty = document.createElement('div');
+      empty.style.height = '44px';
+      calendarGrid.appendChild(empty);
+    }
+
+    for (var day = 1; day <= daysInMonth; day++) {
+      (function(day) {
+        var dateStr = viewYear + '-' + String(viewMonth + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+        var hasEntry = !!allRecorded[dateStr];
+        var isToday = dateStr === todayStr;
+        var isSelected = dateStr === selectedDateFilter;
+
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cal-cell';
+        if (hasEntry) btn.classList.add('has-entry');
+        if (isToday) btn.classList.add('today');
+        if (isSelected) btn.classList.add('selected');
+        btn.setAttribute('aria-label', formatJapaneseDate(dateStr) + (hasEntry ? '（記録あり）' : ''));
+
+        var num = document.createElement('span');
+        num.textContent = day;
+        btn.appendChild(num);
+
+        var dot = document.createElement('span');
+        dot.className = hasEntry ? 'cal-dot' : 'cal-spacer-dot';
+        btn.appendChild(dot);
+
+        btn.addEventListener('click', function() {
+          selectedDateFilter = (selectedDateFilter === dateStr) ? null : dateStr;
+          renderAll();
+        });
+
+        calendarGrid.appendChild(btn);
+      })(day);
+    }
+
+    clearDateFilterBtn.classList.toggle('hidden', !selectedDateFilter);
+  }
+
+  // ==========================================
+  // 全体描画
+  // ==========================================
+  function renderAll() {
+    var todayStr = toLocalDateStr(new Date());
+    todayDateBadge.textContent = formatJapaneseDate(todayStr);
+
+    var result = calculateStreak();
+    streakCountEl.textContent = result.streak;
+    totalCountEl.textContent = entries.length;
+
+    if (result.hasToday) {
+      todayStatusBadge.className = 'status-badge done';
+      statusText.textContent = '今日も書けたね！えらい！';
+      streakFireEl.classList.remove('dim');
+    } else {
+      todayStatusBadge.className = 'status-badge pending';
+      statusText.textContent = '今日はこれからだよ';
+      streakFireEl.classList.toggle('dim', result.streak === 0);
+    }
+
+    if (result.streak === 0) {
+      streakMessageEl.textContent = '大丈夫、最初の一歩が一番えらいよ。今日の1文から始めてみよう。書けない日があっても、記録は消えないよ。';
+    } else if (result.hasToday) {
+      if (result.streak === 1) streakMessageEl.textContent = 'いいスタートだよ！書けたこと自体がすごいこと。明日も無理なく、自分のペースで続けようね。';
+      else if (result.streak < 7) streakMessageEl.textContent = 'よく続けてるね！' + result.streak + '日連続で英語に触れているよ。その積み重ねが、ちゃんと力になってるよ。';
+      else streakMessageEl.textContent = 'すごいよ！' + result.streak + '日も続けられているのは、あなたの頑張りの証拠だよ。今日も書けてえらい！';
+    } else {
+      streakMessageEl.textContent = '今 ' + result.streak + '日連続中だよ。今日も1文書けたら嬉しいな。無理のないペースで大丈夫だよ。';
+    }
+
+    // 日替わりの応援メッセージ（日付で切り替え）
+    if (warmDailyMessageEl && warmDailyEnEl) {
+      var nowForWarm = new Date();
+      var dayOfYear = Math.floor((nowForWarm - new Date(nowForWarm.getFullYear(), 0, 0)) / 86400000);
+      var warmToday = WARM_DAILY[dayOfYear % WARM_DAILY.length];
+      warmDailyMessageEl.textContent = result.hasToday ? '今日も書けたね！' + warmToday.ja : warmToday.ja;
+      warmDailyEnEl.textContent = warmToday.en;
+      if (warmSubMessageEl) {
+        warmSubMessageEl.textContent = result.hasToday
+          ? '今日の1文はちゃんと保存されているよ。ゆっくり休んで、また明日ね。'
+          : '書けない日があっても大丈夫。記録は消えないし、また書きたくなったときにここから続けられるよ。';
+      }
+    }
+
+    renderCalendar(todayStr);
+    renderEntriesList(todayStr);
+  }
+
+  function renderEntriesList(todayStr) {
+    entriesListEl.innerHTML = '';
+
+    var visible = selectedDateFilter
+      ? entries.filter(function(e) { return e.dateStr === selectedDateFilter; })
+      : entries;
+
+    if (selectedDateFilter) {
+      timelineHeading.textContent = '選択した日の記録';
+      filterBadge.textContent = formatJapaneseDate(selectedDateFilter);
+      filterBadge.classList.remove('hidden');
+    } else {
+      timelineHeading.textContent = 'これまでの記録';
+      filterBadge.classList.add('hidden');
+    }
+
+    if (visible.length === 0) {
+      emptyStateEl.classList.remove('hidden');
+      if (selectedDateFilter) {
+        emptyStateTitle.textContent = formatJapaneseDate(selectedDateFilter) + ' の記録はありません';
+        emptyStateDesc.textContent = 'この日はお休みだったみたいだね。それも大丈夫だよ。ピンクの記録がある日をタップすると、その日に書いた日記が見られるよ。';
+      } else {
+        emptyStateTitle.textContent = 'まだ日記がありません';
+        emptyStateDesc.textContent = '完璧な文法でなくても大丈夫だよ。今日あったことや感じたことを、短い英語1文で残してみよう。書けた日は、ちゃんとここに残るよ。';
+      }
+      return;
+    }
+    emptyStateEl.classList.add('hidden');
+
+    visible.forEach(function(entry) {
+      entriesListEl.appendChild(buildEntryCard(entry, todayStr));
+    });
+  }
+
+  function buildEntryCard(entry, todayStr) {
+    var card = document.createElement('article');
+    card.className = 'entry-card';
+
+    var headerDiv = document.createElement('div');
+    headerDiv.className = 'entry-head';
+
+    var dateGroup = document.createElement('div');
+    dateGroup.className = 'entry-date-group';
+
+    var dateSpan = document.createElement('time');
+    dateSpan.setAttribute('datetime', entry.dateStr);
+    dateSpan.className = 'entry-date';
+    dateSpan.textContent = formatJapaneseDate(entry.dateStr);
+    dateGroup.appendChild(dateSpan);
+
+    if (entry.dateStr === todayStr) {
+      var todayTag = document.createElement('span');
+      todayTag.className = 'tag-today';
+      todayTag.textContent = 'TODAY';
+      dateGroup.appendChild(todayTag);
+    }
+    if (entry.aiNote) {
+      var aiTag = document.createElement('span');
+      aiTag.className = 'tag-local';
+      aiTag.textContent = '🔎 添削済み';
+      dateGroup.appendChild(aiTag);
+    }
+
+    var actionsDiv = document.createElement('div');
+    actionsDiv.className = 'entry-actions';
+
+    var noteBtn = document.createElement('button');
+    noteBtn.type = 'button';
+    noteBtn.className = 'btn-card-ai';
+    noteBtn.textContent = entry.aiNote ? '✨ 添削メモ' : '✨ 添削する';
+    actionsDiv.appendChild(noteBtn);
+
+    var editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'btn-card-edit';
+    editBtn.textContent = '✏️ 編集';
+    editBtn.setAttribute('aria-label', 'この日記を編集');
+    editBtn.addEventListener('click', function() { startEdit(entry); });
+    actionsDiv.appendChild(editBtn);
+
+    var deleteBtn = document.createElement('button');
+    deleteBtn.type = 'button';
+    deleteBtn.className = 'btn-card-delete';
+    deleteBtn.setAttribute('aria-label', 'この日記を削除');
+    deleteBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>';
+    deleteBtn.addEventListener('click', function() { openDeleteModal(entry.id); });
+    actionsDiv.appendChild(deleteBtn);
+
+    headerDiv.appendChild(dateGroup);
+    headerDiv.appendChild(actionsDiv);
+    card.appendChild(headerDiv);
+
+    var bodyP = document.createElement('p');
+    bodyP.className = 'entry-text';
+    bodyP.textContent = entry.text;
+    card.appendChild(bodyP);
+
+    var noteContainer = document.createElement('div');
+    noteContainer.className = 'note-box hidden';
+    if (entry.aiNote) populateNote(noteContainer, entry.aiNote);
+    card.appendChild(noteContainer);
+
+    noteBtn.addEventListener('click', function() {
+      if (entry.aiNote) {
+        noteContainer.classList.toggle('hidden');
+        return;
+      }
+      noteBtn.disabled = true;
+      noteBtn.textContent = '添削中...';
+      runProofread(entry.text).then(function(result) {
+        entry.aiNote = {
+          isPerfect: !!result.isPerfect,
+          correctedSentence: result.correctedSentence,
+          explanation: result.explanation,
+          nativeAlternative: result.nativeAlternative || null,
+          nativeNuance: result.nativeNuance || null,
+          source: result.source
+        };
+        saveEntriesToStorage();
+        populateNote(noteContainer, entry.aiNote);
+        noteContainer.classList.remove('hidden');
+        renderAll();
+        showToast('添削できたよ。あと少しで、もっと伝わるよ', '💗');
+      }).catch(function() {
+        noteBtn.disabled = false;
+        noteBtn.textContent = '✨ 添削する';
+        showToast('添削に失敗しました。再度お試しください。', '⚠️');
+      });
+    });
+
+    return card;
+  }
+
+  // 添削メモ表示（ネイティブ表現のニュアンス解説も含む）
+  function populateNote(container, note) {
+    container.innerHTML = '';
+
+    var corrDiv = document.createElement('div');
+    var corrLabel = document.createElement('span');
+    corrLabel.className = 'note-label';
+    corrLabel.textContent = note.isPerfect ? '🎉 すごい！そのまま伝わるよ（修正不要）:' : '💗 あと少しで伝わるよ:';
+    var corrText = document.createElement('p');
+    corrText.className = 'note-corrected';
+    corrText.textContent = note.correctedSentence;
+    corrDiv.appendChild(corrLabel);
+    corrDiv.appendChild(corrText);
+    container.appendChild(corrDiv);
+
+    var expP = document.createElement('p');
+    expP.className = 'note-explain';
+    expP.textContent = note.explanation;
+    container.appendChild(expP);
+
+    if (note.nativeAlternative) {
+      var natDiv = document.createElement('div');
+      natDiv.className = 'note-native';
+      var natLabel = document.createElement('span');
+      natLabel.className = 'note-label';
+      natLabel.textContent = '🌟 ネイティブ表現:';
+      var natText = document.createElement('p');
+      natText.className = 'note-native-text';
+      natText.textContent = note.nativeAlternative;
+      natDiv.appendChild(natLabel);
+      natDiv.appendChild(natText);
+      if (note.nativeNuance) {
+        var nuanceP = document.createElement('p');
+        nuanceP.className = 'note-nuance';
+        nuanceP.textContent = note.nativeNuance;
+        natDiv.appendChild(nuanceP);
+      }
+      container.appendChild(natDiv);
+    }
+  }
+
+  // ==========================================
+  // 入力・保存・編集
+  // ==========================================
+  function updateInputStats() {
+    var text = journalInput.value;
+    var trimmed = text.trim();
+    charCountEl.textContent = text.length;
+    wordCountEl.textContent = trimmed ? trimmed.split(/\s+/).length : 0;
+    var isEmpty = trimmed.length === 0;
+    saveBtn.disabled = isEmpty;
+    if (!isChecking) aiCheckBtn.disabled = isEmpty;
+    saveBtnLabel.textContent = editingId ? '更新する' : '保存する';
+  }
+
+  // 添削後に手で書き換えたら、古い添削結果は破棄する（紐づけバグの修正）
+  function onInputChanged() {
+    if (latestFeedback && journalInput.value.trim() !== latestFeedback.checkedText) {
+      discardFeedback();
+    }
+    updateInputStats();
+  }
+
+  function resetComposer() {
+    journalInput.value = '';
+    editingId = null;
+    editingBanner.classList.add('hidden');
+    discardFeedback();
+    updateInputStats();
+  }
+
+  function startEdit(entry) {
+    editingId = entry.id;
+    journalInput.value = entry.text;
+    discardFeedback();
+    editingBannerText.textContent = formatJapaneseDate(entry.dateStr) + ' の記録を編集中です（日付は変わりません）';
+    editingBanner.classList.remove('hidden');
+    updateInputStats();
+    journalInput.focus();
+    journalInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function doSaveNew(rawText) {
+    var todayStr = toLocalDateStr(new Date());
+    var note = null;
+    // 添削メモは「添削した文」と「保存する文」が完全一致するときだけ付ける
+    if (latestFeedback && latestFeedback.checkedText === rawText) {
+      note = {
+        isPerfect: latestFeedback.isPerfect,
+        correctedSentence: latestFeedback.correctedSentence,
+        explanation: latestFeedback.explanation,
+        nativeAlternative: latestFeedback.nativeAlternative,
+        nativeNuance: latestFeedback.nativeNuance,
+        source: latestFeedback.source
+      };
+    }
+    entries.unshift({
+      id: makeId(),
+      dateStr: todayStr,
+      text: rawText,
+      createdAt: new Date().toISOString(),
+      aiNote: note
+    });
+    saveEntriesToStorage();
+    resetComposer();
+    selectedDateFilter = null;
+    viewYear = new Date().getFullYear();
+    viewMonth = new Date().getMonth();
+    renderAll();
+    streakCountEl.classList.add('pop');
+    setTimeout(function() { streakCountEl.classList.remove('pop'); }, 260);
+    showToast(SAVE_PRAISES[Math.floor(Math.random() * SAVE_PRAISES.length)], '🎉');
+  }
+
+  function doSaveEdit(rawText) {
+    var target = null;
+    entries.forEach(function(e) { if (e.id === editingId) target = e; });
+    if (!target) { resetComposer(); return; }
+
+    var textChanged = target.text !== rawText;
+    target.text = rawText;
+    if (textChanged) {
+      // 文が変わったら、前の文に対する添削メモは無効になるので外す。
+      // ただし入力欄で今の文を添削済みなら、その新しいメモを付ける。
+      if (latestFeedback && latestFeedback.checkedText === rawText) {
+        target.aiNote = {
+          isPerfect: latestFeedback.isPerfect,
+          correctedSentence: latestFeedback.correctedSentence,
+          explanation: latestFeedback.explanation,
+          nativeAlternative: latestFeedback.nativeAlternative,
+          nativeNuance: latestFeedback.nativeNuance,
+          source: latestFeedback.source
+        };
+      } else {
+        target.aiNote = null;
+      }
+    }
+    saveEntriesToStorage();
+    resetComposer();
+    renderAll();
+    showToast('更新できたよ。直すのも立派な一歩だよ', '💗');
+  }
+
+  function handleSave() {
+    var rawText = journalInput.value.trim();
+    if (!rawText) return;
+
+    if (editingId) {
+      doSaveEdit(rawText);
+      return;
+    }
+
+    // 今日すでに記録がある場合は確認ダイアログを出す
+    var todayStr = toLocalDateStr(new Date());
+    var alreadyToday = entries.some(function(e) { return e.dateStr === todayStr; });
+    if (alreadyToday) {
+      dupModal.classList.add('open');
+      return;
+    }
+    doSaveNew(rawText);
+  }
+
+  // ==========================================
+  // トースト・モーダル
+  // ==========================================
+  var toastTimeout = null;
+  function showToast(message, icon) {
+    toastMessageEl.textContent = message;
+    toastIconEl.textContent = icon || '✨';
+    toastEl.classList.add('show');
+    if (toastTimeout) clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(function() { toastEl.classList.remove('show'); }, 3000);
+  }
+
+  function openDeleteModal(id) {
+    deleteTargetId = id;
+    deleteModal.classList.add('open');
+  }
+  function closeDeleteModal() {
+    deleteTargetId = null;
+    deleteModal.classList.remove('open');
+  }
+  function confirmDelete() {
+    if (!deleteTargetId) return;
+    if (editingId === deleteTargetId) resetComposer();
+    entries = entries.filter(function(item) { return item.id !== deleteTargetId; });
+    saveEntriesToStorage();
+    closeDeleteModal();
+    renderAll();
+    showToast('日記を削除しました', '🗑️');
+  }
+
+  // ==========================================
+  // バックアップ（書き出し／読み込み）
+  // ==========================================
+  function handleExport() {
+    var payload = {
+      app: 'one_sentence_english_journal',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      entries: entries
+    };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'english-journal-backup-' + toLocalDateStr(new Date()) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+    showToast('バックアップを書き出しました', '⬇');
+  }
+
+  function validateImport(data) {
+    var list = null;
+    if (Array.isArray(data)) list = data;
+    else if (data && Array.isArray(data.entries)) list = data.entries;
+    if (!list) return null;
+
+    var cleaned = [];
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      if (!e || typeof e !== 'object') return null;
+      if (typeof e.text !== 'string' || !e.text.trim()) return null;
+      if (typeof e.dateStr !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(e.dateStr)) return null;
+      var note = null;
+      if (e.aiNote && typeof e.aiNote === 'object' &&
+          typeof e.aiNote.correctedSentence === 'string' &&
+          typeof e.aiNote.explanation === 'string') {
+        note = {
+          isPerfect: !!e.aiNote.isPerfect,
+          correctedSentence: e.aiNote.correctedSentence,
+          explanation: e.aiNote.explanation,
+          nativeAlternative: typeof e.aiNote.nativeAlternative === 'string' ? e.aiNote.nativeAlternative : null,
+          nativeNuance: typeof e.aiNote.nativeNuance === 'string' ? e.aiNote.nativeNuance : null,
+          source: 'local'
+        };
+      }
+      cleaned.push({
+        id: typeof e.id === 'string' && e.id ? e.id : makeId(),
+        dateStr: e.dateStr,
+        text: e.text,
+        createdAt: typeof e.createdAt === 'string' ? e.createdAt : new Date().toISOString(),
+        aiNote: note
+      });
+    }
+    // 新しい順（作成日時降順）に並べる
+    cleaned.sort(function(a, b) { return a.createdAt < b.createdAt ? 1 : -1; });
+    return cleaned;
+  }
+
+  function handleImportFile(file) {
+    var reader = new FileReader();
+    reader.onload = function() {
+      var parsed;
+      try {
+        parsed = JSON.parse(reader.result);
+      } catch (err) {
+        showToast('ファイルを読み取れませんでした（JSON形式ではありません）', '⚠️');
+        return;
+      }
+      var cleaned = validateImport(parsed);
+      if (!cleaned || cleaned.length === 0) {
+        showToast('バックアップの形式が正しくないため、読み込めませんでした', '⚠️');
+        return;
+      }
+      pendingImport = cleaned;
+      importModalDesc.textContent = 'バックアップには ' + cleaned.length + ' 件の記録が含まれています。'
+        + '「今の記録に追加する」を選ぶと、重複する記録は取り込まれません。';
+      importModal.classList.add('open');
+    };
+    reader.onerror = function() {
+      showToast('ファイルの読み込みに失敗しました', '⚠️');
+    };
+    reader.readAsText(file);
+  }
+
+  function closeImportModal() {
+    pendingImport = null;
+    importModal.classList.remove('open');
+  }
+
+  function applyImport(mode) {
+    if (!pendingImport) return;
+    if (mode === 'replace') {
+      entries = pendingImport;
+    } else {
+      var seen = {};
+      entries.forEach(function(e) { seen[e.id] = true; seen[e.dateStr + '|' + e.text] = true; });
+      var added = pendingImport.filter(function(e) {
+        return !seen[e.id] && !seen[e.dateStr + '|' + e.text];
+      });
+      entries = added.concat(entries);
+      entries.sort(function(a, b) { return (a.createdAt || '') < (b.createdAt || '') ? 1 : -1; });
+    }
+    saveEntriesToStorage();
+    resetComposer();
+    selectedDateFilter = null;
+    closeImportModal();
+    renderAll();
+    showToast('バックアップを読み込みました（現在 ' + entries.length + ' 件）', '⬆');
+  }
+
+  // ==========================================
+  // イベントリスナー
+  // ==========================================
+  journalInput.addEventListener('input', onInputChanged);
+
+  journalInput.addEventListener('keydown', function(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      if (!saveBtn.disabled) {
+        e.preventDefault();
+        handleSave();
+      }
+    }
+  });
+
+  aiCheckBtn.addEventListener('click', handleCheck);
+
+  closeAiPanelBtn.addEventListener('click', function() {
+    aiFeedbackPanel.classList.add('hidden');
+  });
+
+  applyCorrectionBtn.addEventListener('click', function() {
+    if (latestFeedback && latestFeedback.correctedSentence) {
+      journalInput.value = latestFeedback.correctedSentence;
+      // 反映後の文を「添削済みの文」として扱い、保存時にメモが付くようにする
+      latestFeedback.checkedText = latestFeedback.correctedSentence;
+      updateInputStats();
+      journalInput.focus();
+      showToast('修正文を入力欄に反映しました！', '✍️');
+    }
+  });
+
+  applyNativeBtn.addEventListener('click', function() {
+    if (latestFeedback && latestFeedback.nativeAlternative) {
+      journalInput.value = latestFeedback.nativeAlternative;
+      latestFeedback.checkedText = latestFeedback.nativeAlternative;
+      updateInputStats();
+      journalInput.focus();
+      showToast('ネイティブ表現を入力欄に反映しました！', '🌟');
+    }
+  });
+
+  saveBtn.addEventListener('click', handleSave);
+  cancelEditBtn.addEventListener('click', resetComposer);
+
+  calPrevBtn.addEventListener('click', function() {
+    viewMonth--;
+    if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+    renderCalendar(toLocalDateStr(new Date()));
+  });
+  calNextBtn.addEventListener('click', function() {
+    viewMonth++;
+    if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+    renderCalendar(toLocalDateStr(new Date()));
+  });
+  calTodayBtn.addEventListener('click', function() {
+    var now = new Date();
+    viewYear = now.getFullYear();
+    viewMonth = now.getMonth();
+    selectedDateFilter = null;
+    renderAll();
+  });
+  clearDateFilterBtn.addEventListener('click', function() {
+    selectedDateFilter = null;
+    renderAll();
+  });
+
+  hintBtn.addEventListener('click', function() {
+    sampleIndex = (sampleIndex + 1) % SAMPLE_SENTENCES.length;
+    journalInput.placeholder = SAMPLE_SENTENCES[sampleIndex];
+    journalInput.focus();
+    showToast('例文を切り替えました', '💡');
+  });
+
+  cancelDeleteBtn.addEventListener('click', closeDeleteModal);
+  confirmDeleteBtn.addEventListener('click', confirmDelete);
+  deleteModal.addEventListener('click', function(e) {
+    if (e.target === deleteModal) closeDeleteModal();
+  });
+
+  cancelDupBtn.addEventListener('click', function() { dupModal.classList.remove('open'); });
+  confirmDupBtn.addEventListener('click', function() {
+    dupModal.classList.remove('open');
+    doSaveNew(journalInput.value.trim());
+  });
+  dupModal.addEventListener('click', function(e) {
+    if (e.target === dupModal) dupModal.classList.remove('open');
+  });
+
+  exportBtn.addEventListener('click', handleExport);
+  importBtn.addEventListener('click', function() { importFileInput.click(); });
+  importFileInput.addEventListener('change', function() {
+    if (importFileInput.files && importFileInput.files[0]) {
+      handleImportFile(importFileInput.files[0]);
+    }
+    importFileInput.value = '';
+  });
+  cancelImportBtn.addEventListener('click', closeImportModal);
+  importReplaceBtn.addEventListener('click', function() { applyImport('replace'); });
+  importMergeBtn.addEventListener('click', function() { applyImport('merge'); });
+  importModal.addEventListener('click', function(e) {
+    if (e.target === importModal) closeImportModal();
+  });
+
+  // ==========================================
+  // 初期化
+  // ==========================================
+  loadEntries();
+  updateInputStats();
+  renderAll();
+})();
+</script>
+</body>
+</html>
