@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light" />
 <link rel="icon" href="data:," />
-<title>1日1文 英語日記（改良版）(12/11)</title>
+<title>1日1文 英語日記（改良版）</title>
 <style>
   :root{
     --paper:#FDF6F8;
@@ -419,6 +419,47 @@
     display:inline-flex; align-items:center; gap:6px; transition:all .15s;
   }
   .btn-sub:hover{ background:#F5F5F4; }
+  /* ---------- リマインダー通知 ---------- */
+  .reminder-card{ padding:20px 24px; }
+  .reminder-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .reminder-head h2{ margin:0; font-size:15px; font-weight:700; display:flex; align-items:center; gap:8px; }
+  .reminder-status{
+    flex:none; font-size:12px; font-weight:700; padding:5px 12px; border-radius:999px;
+    background:#F5F5F4; color:var(--muted); white-space:nowrap;
+  }
+  .reminder-status.on{ background:var(--sage-light); color:var(--sage); }
+  .reminder-status.denied{ background:var(--accent-bg); color:var(--accent-dark); }
+  .reminder-desc{ margin:8px 0 0; font-size:12px; color:var(--muted); line-height:1.7; }
+  .reminder-controls{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:14px;
+  }
+  .reminder-controls label{ font-size:13px; font-weight:700; }
+  .reminder-time{
+    font-family:inherit; font-size:16px; font-weight:700; color:var(--ink);
+    border:1px solid var(--line); border-radius:12px; padding:10px 12px; min-height:44px;
+    background:#fff;
+  }
+  .reminder-time:focus{ outline:none; border-color:#F472A0; box-shadow:0 0 0 4px rgba(225,78,126,.14); }
+  .btn-reminder-main{
+    border:none; background:var(--accent); color:#fff;
+    padding:10px 18px; border-radius:12px; font-size:13px; font-weight:700; min-height:44px;
+    display:inline-flex; align-items:center; gap:6px; transition:all .15s;
+  }
+  .btn-reminder-main:hover{ background:var(--accent-dark); }
+  .btn-reminder-main.is-on{ background:var(--ink); }
+  .reminder-note{
+    margin:14px 0 0; padding:12px 14px; border-radius:12px;
+    background:var(--accent-bg); border:1px solid var(--line-soft);
+    font-size:12px; line-height:1.7; color:#6B2140;
+  }
+  #reminder-message{ margin:10px 0 0; font-size:13px; font-weight:600; line-height:1.7; color:var(--accent-dark); }
+  @media (max-width:560px){
+    .reminder-controls{ flex-direction:column; align-items:stretch; }
+    .reminder-controls .btn-row{ flex-direction:column; }
+    .reminder-controls button{ width:100%; justify-content:center; }
+    .reminder-time{ width:100%; }
+  }
+
   /* ---------- トースト ---------- */
   #toast{
     position:fixed; bottom:24px; left:50%; z-index:60;
@@ -516,6 +557,30 @@
         <p id="warm-daily-en" class="warm-en">Making mistakes means you tried — and trying is progress.</p>
         <p id="warm-sub-message" class="warm-sub">書けない日があっても大丈夫。記録は消えないし、また書きたくなったときにここから続けられるよ。</p>
       </div>
+    </div>
+  </section>
+
+  <!-- リマインダー通知 -->
+  <section aria-label="リマインダー通知の設定" class="card reminder-card">
+    <div class="reminder-head">
+      <h2><span aria-hidden="true">🔔</span>使っていない日にお知らせ</h2>
+      <span id="reminder-status" class="reminder-status">オフ</span>
+    </div>
+    <p class="reminder-desc">その日にまだ1文を書いていないとき、決めた時刻にやさしくお知らせします。書けた日は通知しません。</p>
+    <div class="reminder-controls">
+      <label for="reminder-time">お知らせの時刻</label>
+      <input type="time" id="reminder-time" class="reminder-time" value="20:00" />
+      <div class="btn-row">
+        <button type="button" id="reminder-toggle-btn" class="btn-reminder-main">🔔 通知をオンにする</button>
+        <button type="button" id="reminder-test-btn" class="btn-sub">テスト通知</button>
+      </div>
+    </div>
+    <p id="reminder-message" role="status"></p>
+    <p class="reminder-note">
+      ブラウザ通知は、このページを開いている間（タブを残している間）に届きます。ページを完全に閉じているときも確実に気づきたい場合は、下のボタンでスマホやパソコンのカレンダーに毎日のリマインダーを追加してください。カレンダー側が、アプリを開いていなくてもお知らせしてくれます。
+    </p>
+    <div class="btn-row" style="margin-top:12px;">
+      <button type="button" id="reminder-calendar-btn" class="btn-sub">📅 カレンダーに毎日のリマインダーを追加</button>
     </div>
   </section>
 
@@ -712,6 +777,7 @@
   // 定数・状態管理
   // ==========================================
   var STORAGE_KEY = 'one_sentence_english_journal_v1';
+  var REMINDER_KEY = 'one_sentence_english_journal_reminder_v1';
 
   var SAMPLE_SENTENCES = [
     "I drank a delicious cup of coffee this morning.",
@@ -770,6 +836,9 @@
   // 読み込み待ちのバックアップデータ
   var pendingImport = null;
 
+  // リマインダー通知の設定 { enabled, time: 'HH:MM', lastNotifiedDate: 'YYYY-MM-DD' }
+  var reminder = { enabled: false, time: '20:00', lastNotifiedDate: null };
+
   // ==========================================
   // DOM要素の取得
   // ==========================================
@@ -784,6 +853,13 @@
   var todayStatusBadge = $('today-status-badge');
   var statusText = $('status-text');
   var totalCountEl = $('total-count');
+
+  var reminderStatusEl = $('reminder-status');
+  var reminderTimeInput = $('reminder-time');
+  var reminderToggleBtn = $('reminder-toggle-btn');
+  var reminderTestBtn = $('reminder-test-btn');
+  var reminderCalendarBtn = $('reminder-calendar-btn');
+  var reminderMessageEl = $('reminder-message');
 
   var calendarMonthLabel = $('calendar-month-label');
   var calendarMonthStats = $('calendar-month-stats');
@@ -902,6 +978,219 @@
     } catch (error) {
       showToast('保存に失敗しました（ストレージ容量を確認してください）', '⚠️');
     }
+  }
+
+  // ==========================================
+  // リマインダー通知
+  // その日にまだ書いていない場合だけ、設定時刻以降に1日1回お知らせする。
+  // ブラウザ通知はページ（タブ）が開いている間に届くため、
+  // 完全に閉じているとき用にカレンダー（.ics）の毎日リマインダーも用意する。
+  // ==========================================
+  function loadReminder() {
+    try {
+      var raw = localStorage.getItem(REMINDER_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          reminder.enabled = !!parsed.enabled;
+          if (typeof parsed.time === 'string' && /^\d{2}:\d{2}$/.test(parsed.time)) {
+            reminder.time = parsed.time;
+          }
+          reminder.lastNotifiedDate = typeof parsed.lastNotifiedDate === 'string'
+            ? parsed.lastNotifiedDate : null;
+        }
+      }
+    } catch (error) { /* 設定が読めない場合は初期値のまま */ }
+  }
+
+  function saveReminder() {
+    try {
+      localStorage.setItem(REMINDER_KEY, JSON.stringify(reminder));
+    } catch (error) { /* 保存できなくてもこのセッション中は動作させる */ }
+  }
+
+  function hasEntryToday() {
+    var todayStr = toLocalDateStr(new Date());
+    return entries.some(function(e) { return e.dateStr === todayStr; });
+  }
+
+  function notificationSupported() {
+    return 'Notification' in window;
+  }
+
+  function renderReminderUI() {
+    if (!reminderStatusEl) return;
+    reminderTimeInput.value = reminder.time;
+
+    var permission = notificationSupported() ? Notification.permission : 'unsupported';
+    var isOn = reminder.enabled && permission === 'granted';
+
+    reminderStatusEl.className = 'reminder-status' + (isOn ? ' on' : (permission === 'denied' ? ' denied' : ''));
+    reminderStatusEl.textContent = isOn
+      ? 'オン（毎日 ' + reminder.time + '）'
+      : (permission === 'denied' ? '通知がブロックされています' : 'オフ');
+
+    reminderToggleBtn.textContent = isOn ? '通知をオフにする' : '🔔 通知をオンにする';
+    reminderToggleBtn.classList.toggle('is-on', isOn);
+
+    if (!notificationSupported()) {
+      reminderMessageEl.textContent = 'このブラウザでは通知を使えないみたい。下のカレンダーのリマインダーを使ってね。';
+    } else if (permission === 'denied') {
+      reminderMessageEl.textContent = 'ブラウザ側で通知がブロックされています。ブラウザの設定でこのページの通知を許可するか、下のカレンダーのリマインダーを使ってね。';
+    } else if (isOn) {
+      reminderMessageEl.textContent = hasEntryToday()
+        ? '今日はもう書けたね。今日の通知は送らないよ。明日また ' + reminder.time + ' にお知らせするね。'
+        : '今日まだ書いていなかったら、' + reminder.time + ' にお知らせするね。';
+    } else {
+      reminderMessageEl.textContent = '';
+    }
+  }
+
+  function sendBrowserNotification(title, body) {
+    if (!notificationSupported() || Notification.permission !== 'granted') return false;
+    try {
+      var n = new Notification(title, { body: body, tag: 'english-diary-reminder' });
+      n.onclick = function() {
+        window.focus();
+        journalInput.focus();
+        journalInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        n.close();
+      };
+      return true;
+    } catch (error) {
+      // 一部のスマホブラウザではページからの直接通知が使えない
+      return false;
+    }
+  }
+
+  function checkReminder() {
+    renderReminderUI();
+    if (!reminder.enabled) return;
+    if (!notificationSupported() || Notification.permission !== 'granted') return;
+
+    var now = new Date();
+    var todayStr = toLocalDateStr(now);
+    if (reminder.lastNotifiedDate === todayStr) return;
+    if (hasEntryToday()) return;
+
+    var parts = reminder.time.split(':').map(Number);
+    var remindAt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), parts[0], parts[1], 0);
+    if (now < remindAt) return;
+
+    var result = calculateStreak();
+    var body = result.streak > 0
+      ? '今 ' + result.streak + '日連続中だよ。今日の1文、短くて大丈夫だよ 🌸'
+      : '今日の1文、短くて大丈夫だよ。思いついたことをそのまま書いてみてね 🌸';
+    sendBrowserNotification('1日1文 英語日記', body);
+    // ページを見ているときも気づけるよう、画面上にも出す
+    showToast('今日はまだ1文書いていないよ。短い1文で大丈夫だよ', '🔔');
+    reminder.lastNotifiedDate = todayStr;
+    saveReminder();
+    renderReminderUI();
+  }
+
+  function toggleReminder() {
+    reminder.time = reminderTimeInput.value || '20:00';
+
+    if (reminder.enabled) {
+      reminder.enabled = false;
+      saveReminder();
+      renderReminderUI();
+      showToast('通知をオフにしました', '🔕');
+      return;
+    }
+
+    if (!notificationSupported()) {
+      showToast('このブラウザでは通知を使えません。カレンダーのリマインダーをどうぞ', '⚠️');
+      renderReminderUI();
+      return;
+    }
+
+    Notification.requestPermission().then(function(permission) {
+      if (permission === 'granted') {
+        reminder.enabled = true;
+        saveReminder();
+        renderReminderUI();
+        showToast('通知をオンにしました（毎日 ' + reminder.time + '）', '🔔');
+        checkReminder();
+      } else {
+        reminder.enabled = false;
+        saveReminder();
+        renderReminderUI();
+        showToast('通知が許可されませんでした。カレンダーのリマインダーも使えます', '⚠️');
+      }
+    }).catch(function() {
+      showToast('通知の設定に失敗しました', '⚠️');
+    });
+  }
+
+  function testReminder() {
+    if (!notificationSupported()) {
+      showToast('このブラウザでは通知を使えません。カレンダーのリマインダーをどうぞ', '⚠️');
+      return;
+    }
+    Notification.requestPermission().then(function(permission) {
+      if (permission !== 'granted') {
+        renderReminderUI();
+        showToast('通知が許可されませんでした', '⚠️');
+        return;
+      }
+      var ok = sendBrowserNotification('1日1文 英語日記', 'テスト通知だよ。こんなふうにお知らせするね 🌸');
+      showToast(ok ? 'テスト通知を送りました' : 'この端末ではページからの通知が使えないみたい。カレンダーのリマインダーが確実だよ', ok ? '🔔' : '⚠️');
+      renderReminderUI();
+    });
+  }
+
+  // カレンダーアプリ用の毎日リマインダー（.ics）を書き出す。
+  // アプリを閉じていてもカレンダー側が通知してくれる。
+  function downloadCalendarReminder() {
+    var time = reminderTimeInput.value || '20:00';
+    reminder.time = time;
+    saveReminder();
+
+    var parts = time.split(':').map(Number);
+    var now = new Date();
+    var start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), parts[0], parts[1], 0);
+    var end = new Date(start.getTime() + 10 * 60000);
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+    function stamp(d) {
+      return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate())
+        + 'T' + pad(d.getHours()) + pad(d.getMinutes()) + '00';
+    }
+    var uid = 'english-diary-reminder-' + Date.now() + '@one-sentence-journal';
+    var ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//One-Sentence English Journal//Reminder//JA',
+      'BEGIN:VEVENT',
+      'UID:' + uid,
+      'DTSTAMP:' + stamp(now),
+      'DTSTART:' + stamp(start),
+      'DTEND:' + stamp(end),
+      'RRULE:FREQ=DAILY',
+      'SUMMARY:1日1文 英語日記を書く時間だよ 🌸',
+      'DESCRIPTION:今日の1文を英語で書いてみよう。短くて大丈夫。書けた日はこの通知は気にしなくてOKだよ。',
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      'DESCRIPTION:1日1文 英語日記を書く時間だよ 🌸',
+      'TRIGGER:-PT0M',
+      'END:VALARM',
+      'END:VEVENT',
+      'END:VCALENDAR'
+    ].join('\r\n');
+
+    var blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'english-diary-reminder.ics';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+    renderReminderUI();
+    showToast('カレンダーファイルを書き出しました。開いて追加してね', '📅');
   }
 
   // ==========================================
@@ -1275,6 +1564,7 @@
 
     renderCalendar(todayStr);
     renderEntriesList(todayStr);
+    renderReminderUI();
   }
 
   function renderEntriesList(todayStr) {
@@ -1817,12 +2107,34 @@
     if (e.target === importModal) closeImportModal();
   });
 
+  reminderToggleBtn.addEventListener('click', toggleReminder);
+  reminderTestBtn.addEventListener('click', testReminder);
+  reminderCalendarBtn.addEventListener('click', downloadCalendarReminder);
+  reminderTimeInput.addEventListener('change', function() {
+    reminder.time = reminderTimeInput.value || '20:00';
+    // 時刻を変えたら、今日まだ書いていない場合に新しい時刻で知らせ直せるようにする
+    if (!hasEntryToday()) reminder.lastNotifiedDate = null;
+    saveReminder();
+    renderReminderUI();
+    if (reminder.enabled) {
+      showToast('お知らせの時刻を ' + reminder.time + ' にしました', '🔔');
+    }
+  });
+  document.addEventListener('visibilitychange', function() {
+    if (!document.hidden) checkReminder();
+  });
+  window.addEventListener('focus', checkReminder);
+
   // ==========================================
   // 初期化
   // ==========================================
   loadEntries();
+  loadReminder();
   updateInputStats();
   renderAll();
+  checkReminder();
+  // ページを開いている間、時刻になったら気づけるよう定期的に確認する
+  setInterval(checkReminder, 30000);
 })();
 </script>
 </body>
